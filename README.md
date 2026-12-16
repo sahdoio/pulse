@@ -2,11 +2,11 @@
 
 AI-powered application monitoring and incident diagnostics built with C#, ASP.NET Core and Next.js.
 
-Pulse is under construction. The monorepo foundation is ready; monitoring, incidents and the AI analyst come next.
+Pulse is under construction. The monorepo foundation and user management are ready; monitoring, incidents and the AI analyst come next.
 
 ## Stack
 
-- **Backend:** C#, .NET 10 LTS, ASP.NET Core, Entity Framework Core, PostgreSQL
+- **Backend:** C#, .NET 10 LTS, ASP.NET Core with Identity, Entity Framework Core, PostgreSQL
 - **Frontend:** Next.js, React, TypeScript, Tailwind CSS
 - **Tests:** xUnit, Testcontainers
 
@@ -25,7 +25,11 @@ cd pulse
 make go
 ```
 
-`make go` creates `.env`, starts PostgreSQL, installs dependencies, applies migrations and runs the API and the frontend with hot reload. Use it for the first run and every day after. Stop the apps with `Ctrl+C` and the database with `make down`.
+`make go` creates `.env`, starts PostgreSQL, installs dependencies, applies migrations, creates the initial administrator and runs the API and the frontend with hot reload. Use it for the first run and every day after. Stop the apps with `Ctrl+C` and the database with `make down`.
+
+Sign in as `admin@pulse.local` with the `Administrator__Password` from `.env`. There is no public registration: administrators create the other users in the **Users** page.
+
+If your `.env` is older than this setting, copy the line from `.env.example`.
 
 | Service | Address |
 | --- | --- |
@@ -49,6 +53,7 @@ Run `make` to list every command. The most common ones:
 | `make build` | Build both applications |
 | `make db-migration AddSomething` | Create a migration |
 | `make db-migrate` | Apply pending migrations |
+| `make db-seed` | Create the initial administrator when missing |
 | `make db-shell` | Open psql |
 
 ## Structure

@@ -1,10 +1,10 @@
+import { apiUrl } from "@/services/api";
+
 export type PlatformStatus = {
   status: "healthy" | "unhealthy";
   database: "available" | "unavailable";
   checkedAt: string;
 };
-
-const apiUrl = process.env.PULSE_API_URL ?? "http://localhost:5080";
 
 /** Returns null when the API cannot be reached or does not answer as expected. */
 export async function getPlatformStatus(): Promise<PlatformStatus | null> {

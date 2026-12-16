@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pulse.Application.Abstractions;
 using Pulse.Domain.Repositories;
+using Pulse.Infrastructure.Identity;
 using Pulse.Infrastructure.Persistence;
 using Pulse.Infrastructure.Persistence.Repositories;
 
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<PulseDbContext>());
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IDatabaseProbe, DatabaseProbe>();
+        services.AddPulseIdentity();
 
         return services;
     }
