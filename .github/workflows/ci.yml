@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+      - run: make lint-api
+      - run: make build-api
+      - run: make test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: make lint-web
+      - run: make build-web
+
+  # Follows the README on a clean Linux machine.
+  local-setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: make setup
+      - name: Run the API and the frontend
+        run: |
+          make dev > dev.log 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:5080/api/status
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000 > page.html
+          test "$(grep -o '>Available<' page.html | wc -l)" -eq 2
+      - name: Show logs
+        if: failure()
+        run: cat dev.log
