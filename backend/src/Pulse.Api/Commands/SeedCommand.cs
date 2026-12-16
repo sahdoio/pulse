@@ -12,10 +12,13 @@ public static class SeedCommand
         await using var scope = app.Services.CreateAsyncScope();
         var useCase = scope.ServiceProvider.GetRequiredService<SeedAdministratorUseCase>();
 
-        var result = await useCase.ExecuteAsync(app.Configuration["Administrator:Password"], CancellationToken.None);
+        var result = await useCase.ExecuteAsync(
+            app.Configuration["Administrator:Email"],
+            app.Configuration["Administrator:Password"],
+            CancellationToken.None);
         if (result.Errors.Count > 0)
         {
-            Console.Error.WriteLine("Could not create the initial administrator. Check Administrator__Password (see .env.example).");
+            Console.Error.WriteLine("Could not create the initial administrator. Check Administrator__Email and Administrator__Password (see .env.example).");
             foreach (var error in result.Errors)
             {
                 Console.Error.WriteLine($"- {error.Message}");
@@ -25,8 +28,8 @@ public static class SeedCommand
         }
 
         Console.WriteLine(result.Created
-            ? $"Created the initial administrator {SeedAdministratorUseCase.Email}."
-            : $"The initial administrator {SeedAdministratorUseCase.Email} already exists; nothing changed.");
+            ? $"Created the initial administrator {result.Email}."
+            : $"The initial administrator {result.Email} already exists; nothing changed.");
 
         return 0;
     }

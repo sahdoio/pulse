@@ -46,7 +46,7 @@ ASP.NET Core Identity stores the users and issues the `pulse_session` cookie. It
 - Five wrong passwords lock an account for five minutes. Login gives the same answer for wrong credentials, locked and inactive accounts.
 - `IUserAccounts` saves each write by itself, because Identity validates and commits together. It does not use `IUnitOfWork`.
 
-`make db-seed` creates the fixed initial administrator, `admin@pulse.local`, with `Administrator__Password`. Running it again changes nothing, even if the password in the environment is different.
+`make db-seed` creates the initial administrator from `Administrator__Email` (default `admin@pulse.local`) and `Administrator__Password`. Running it again changes nothing, even if the password in the environment is different. A different email creates another administrator and keeps the first one.
 
 | Endpoint | Access |
 | --- | --- |

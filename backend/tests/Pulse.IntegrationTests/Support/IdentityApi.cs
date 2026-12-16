@@ -49,13 +49,13 @@ public sealed class IdentityApi : IAsyncDisposable
         await using var scope = _factory.Services.CreateAsyncScope();
 
         return await scope.ServiceProvider.GetRequiredService<SeedAdministratorUseCase>()
-            .ExecuteAsync(password, CancellationToken.None);
+            .ExecuteAsync(email: null, password, CancellationToken.None);
     }
 
     /// <summary>Each client keeps its own cookies, like a separate browser.</summary>
     public HttpClient CreateClient() => _factory.CreateClient();
 
-    public async Task<HttpClient> SignInAsync(string email = SeedAdministratorUseCase.Email, string password = Password)
+    public async Task<HttpClient> SignInAsync(string email = SeedAdministratorUseCase.DefaultEmail, string password = Password)
     {
         var client = CreateClient();
         (await LoginAsync(client, email, password)).EnsureSuccessStatusCode();

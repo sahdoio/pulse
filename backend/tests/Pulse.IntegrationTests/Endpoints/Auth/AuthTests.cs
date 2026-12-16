@@ -17,7 +17,7 @@ public class AuthTests(PostgresFixture postgres)
         var client = api.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
 
-        var login = await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.Email, IdentityApi.Password);
+        var login = await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.DefaultEmail, IdentityApi.Password);
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"));
@@ -25,7 +25,7 @@ public class AuthTests(PostgresFixture postgres)
         Assert.Contains("httponly", cookie);
         Assert.Contains("samesite=strict", cookie);
         var user = await client.GetFromJsonAsync<UserResponse>("/api/auth/me", IdentityApi.Json);
-        Assert.Equal(SeedAdministratorUseCase.Email, user?.Email);
+        Assert.Equal(SeedAdministratorUseCase.DefaultEmail, user?.Email);
         Assert.Equal(UserRole.Administrator, user?.Role);
 
         var logout = await client.PostAsync("/api/auth/logout", null);
@@ -35,7 +35,7 @@ public class AuthTests(PostgresFixture postgres)
     }
 
     [Theory]
-    [InlineData(SeedAdministratorUseCase.Email, "wrong-password")]
+    [InlineData(SeedAdministratorUseCase.DefaultEmail, "wrong-password")]
     [InlineData("nobody@example.com", IdentityApi.Password)]
     public async Task Login_rejects_wrong_credentials(string email, string password)
     {
@@ -54,10 +54,10 @@ public class AuthTests(PostgresFixture postgres)
         var client = api.CreateClient();
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.Email, "wrong-password");
+            await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.DefaultEmail, "wrong-password");
         }
 
-        var response = await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.Email, IdentityApi.Password);
+        var response = await IdentityApi.LoginAsync(client, SeedAdministratorUseCase.DefaultEmail, IdentityApi.Password);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

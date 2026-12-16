@@ -8,14 +8,18 @@ public class SeedAdministratorUseCaseTests
 {
     private readonly FakeUserAccounts _accounts = new();
 
-    [Fact]
-    public async Task Creates_the_administrator()
+    [Theory]
+    [InlineData(null, SeedAdministratorUseCase.DefaultEmail)]
+    [InlineData("", SeedAdministratorUseCase.DefaultEmail)]
+    [InlineData(" owner@example.com ", "owner@example.com")]
+    public async Task Creates_the_administrator(string? email, string expectedEmail)
     {
-        var result = await ExecuteAsync("a-long-password");
+        var result = await ExecuteAsync("a-long-password", email);
 
         Assert.True(result.Created);
         var account = Assert.Single(_accounts.Accounts.Values);
-        Assert.Equal(SeedAdministratorUseCase.Email, account.Email);
+        Assert.Equal(expectedEmail, account.Email);
+        Assert.Equal(expectedEmail, result.Email);
         Assert.Equal(UserRole.Administrator, account.Role);
     }
 
@@ -34,7 +38,7 @@ public class SeedAdministratorUseCaseTests
     [Fact]
     public async Task Does_nothing_when_the_administrator_exists()
     {
-        var existing = _accounts.Add(SeedAdministratorUseCase.Email, UserRole.Administrator);
+        var existing = _accounts.Add(SeedAdministratorUseCase.DefaultEmail, UserRole.Administrator);
 
         var result = await ExecuteAsync(password: null);
 
@@ -43,6 +47,6 @@ public class SeedAdministratorUseCaseTests
         Assert.Equal(existing, Assert.Single(_accounts.Accounts.Values));
     }
 
-    private Task<SeedAdministratorResult> ExecuteAsync(string? password) =>
-        new SeedAdministratorUseCase(_accounts).ExecuteAsync(password, CancellationToken.None);
+    private Task<SeedAdministratorResult> ExecuteAsync(string? password, string? email = null) =>
+        new SeedAdministratorUseCase(_accounts).ExecuteAsync(email, password, CancellationToken.None);
 }

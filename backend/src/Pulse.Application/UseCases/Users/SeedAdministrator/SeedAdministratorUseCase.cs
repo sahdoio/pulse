@@ -5,33 +5,39 @@ namespace Pulse.Application.UseCases.Users.SeedAdministrator;
 
 /// <summary>
 /// Creates the initial administrator once. Later runs leave the account untouched, so
-/// they never undo a password or profile change.
+/// they never undo a password or profile change. A different email creates another account.
 /// </summary>
 public sealed class SeedAdministratorUseCase(IUserAccounts accounts)
 {
-    public const string Email = "admin@pulse.local";
+    public const string DefaultEmail = "admin@pulse.local";
 
-    public async Task<SeedAdministratorResult> ExecuteAsync(string? password, CancellationToken cancellationToken)
+    public async Task<SeedAdministratorResult> ExecuteAsync(
+        string? email,
+        string? password,
+        CancellationToken cancellationToken)
     {
-        if (await accounts.FindByEmailAsync(Email, cancellationToken) is not null)
+        email = string.IsNullOrWhiteSpace(email) ? DefaultEmail : email.Trim();
+
+        if (await accounts.FindByEmailAsync(email, cancellationToken) is not null)
         {
-            return new SeedAdministratorResult(Created: false, []);
+            return new SeedAdministratorResult(email, Created: false, []);
         }
 
         if (string.IsNullOrWhiteSpace(password))
         {
             return new SeedAdministratorResult(
+                email,
                 Created: false,
                 [new UserAccountError("password", "The initial administrator password is missing.")]);
         }
 
         var result = await accounts.CreateAsync(
-            Email,
+            email,
             "Administrator",
             UserRole.Administrator,
             password,
             cancellationToken);
 
-        return new SeedAdministratorResult(result.Account is not null, result.Errors);
+        return new SeedAdministratorResult(email, result.Account is not null, result.Errors);
     }
 }

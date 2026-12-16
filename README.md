@@ -27,9 +27,9 @@ make go
 
 `make go` creates `.env`, starts PostgreSQL, installs dependencies, applies migrations, creates the initial administrator and runs the API and the frontend with hot reload. Use it for the first run and every day after. Stop the apps with `Ctrl+C` and the database with `make down`.
 
-Sign in as `admin@pulse.local` with the `Administrator__Password` from `.env`. There is no public registration: administrators create the other users in the **Users** page.
+Sign in with the `Administrator__Email` and `Administrator__Password` from `.env`. There is no public registration: administrators create the other users in the **Users** page.
 
-If your `.env` is older than this setting, copy the line from `.env.example`.
+If your `.env` is older than these settings, copy them from `.env.example`.
 
 | Service | Address |
 | --- | --- |
