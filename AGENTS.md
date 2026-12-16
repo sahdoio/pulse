@@ -9,7 +9,7 @@ Read the guide for the area you are changing:
 
 ## Workflow
 
-- Work from one spec at a time on the [project board](https://github.com/users/sahdoio/projects/10). Do not implement later specs early.
+- Work from one spec at a time on the [project board](https://github.com/users/sahdoio/projects/10) (private). Do not implement later specs early.
 - Use the `Makefile` commands; run `make` to list them.
 - Before finishing, run `make lint`, `make test` and `make build`.
 - Use Conventional Commits, for example `feat: add health checks`.

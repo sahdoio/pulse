@@ -2,7 +2,7 @@
 
 AI-powered application monitoring and incident diagnostics built with C#, ASP.NET Core and Next.js.
 
-Pulse is under construction. The monorepo foundation is ready; monitoring, incidents and the AI analyst come in the next specs of the [project board](https://github.com/users/sahdoio/projects/10).
+Pulse is under construction. The monorepo foundation is ready; monitoring, incidents and the AI analyst come next.
 
 ## Stack
 
