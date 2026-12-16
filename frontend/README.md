@@ -2,7 +2,7 @@
 
 Next.js (App Router), React, TypeScript and Tailwind CSS. Requires Node.js 24.
 
-Run everything from the repository root with `make dev`, or only this app with `make web`.
+Run everything from the repository root with `make go`, or only this app with `make web`.
 
 | Script | Purpose |
 | --- | --- |
