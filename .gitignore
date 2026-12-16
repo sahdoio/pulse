@@ -1,0 +1,20 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Node
+node_modules/
+.next/
+
+# IDEs and OS
+.idea/
+.vs/
+.vscode/
+.DS_Store
