@@ -38,8 +38,8 @@ The API requires `ConnectionStrings__Pulse`. The root `Makefile` builds it from 
 ## Migrations
 
 ```bash
-make migration name=AddSomething
-make migrate
+make db-migration AddSomething
+make db-migrate
 ```
 
 Migrations live in `Pulse.Infrastructure/Persistence/Migrations` and are applied explicitly, never at API startup. `InitialCreate` is intentionally empty: it sets the baseline before the first entities arrive.

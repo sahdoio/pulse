@@ -1,74 +1,130 @@
+# Pulse — development commands.
+#
+# Hybrid setup: PostgreSQL runs in Docker (compose.yaml); the ASP.NET Core API and the Next.js
+# app run on the host with hot reload. Every target loads .env.
+#
+#   make            list the targets
+#   make go         first run / daily start: database, deps, migrations, then API + web
+
 -include .env
 export
 
+# Fixed, so it never clashes with the sibling projects. Fails loudly if busy.
+WEB_PORT ?= 3032
+
 ConnectionStrings__Pulse ?= Host=localhost;Port=$(POSTGRES_PORT);Database=$(POSTGRES_DB);Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)
 
-EF := dotnet ef
+DC          := docker compose
+BACKEND     := cd backend &&
+WEB         := cd frontend &&
+EF          := dotnet ef
 EF_PROJECTS := --project src/Pulse.Infrastructure --startup-project src/Pulse.Api
 
+# Positional argument: `make db-migration AddApplications`
+ifeq ($(firstword $(MAKECMDGOALS)),db-migration)
+ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+$(ARGS):
+	@:
+endif
+
 .DEFAULT_GOAL := help
-.PHONY: help setup install db-up db-down db-reset migrate migration dev api web \
-	build build-api build-web test test-unit test-integration lint lint-api lint-web
+.PHONY: help go go-hard env up down restart ps logs setup dev api web \
+	db-migrate db-migration db-status db-reset db-shell \
+	test test-unit test-integration lint lint-api lint-web fmt build build-api build-web
 
-help: ## List available commands
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+help: ## Show this help
+	@printf "\nUsage: make <target> [args]\n\n"
+	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@printf "\n"
 
-setup: .env ## Prepare everything for the first run
-	@$(MAKE) install db-up migrate
+# ---------------------------------------------------------------------------- lifecycle
 
+go: env up setup db-migrate dev ## Start everything: database, deps, migrations, API + web
+
+go-hard: env ## Full reset: wipe the database volume, then `make go`
+	$(DC) down --volumes
+	@$(MAKE) go
+
+env: .env ## Create .env from .env.example when missing
+
+# make creates this file and reloads it before running any target.
 .env:
-	cp .env.example .env
+	@cp .env.example .env && echo "Created .env from .env.example"
 
-install: ## Restore backend and frontend dependencies
-	cd backend && dotnet tool restore && dotnet restore
-	cd frontend && npm ci
+up: env ## Start PostgreSQL (waits until healthy)
+	$(DC) up -d --wait
 
-db-up: .env ## Start PostgreSQL
-	docker compose up -d --wait
+down: ## Stop the containers (data is kept)
+	$(DC) down
 
-db-down: ## Stop PostgreSQL, keeping its data
-	docker compose down
+restart: down up ## Restart the containers
 
-db-reset: ## Delete the local database and recreate it
-	docker compose down --volumes
-	@$(MAKE) db-up migrate
+ps: ## Show the containers
+	$(DC) ps
 
-migrate: ## Apply pending migrations
-	cd backend && $(EF) database update $(EF_PROJECTS)
+logs: ## Follow the container logs
+	$(DC) logs -f --tail=20
 
-migration: ## Create a migration: make migration name=AddSomething
-	@test -n "$(name)" || { echo "Usage: make migration name=AddSomething"; exit 1; }
-	cd backend && $(EF) migrations add $(name) $(EF_PROJECTS) --output-dir Persistence/Migrations
+setup: ## Restore .NET tools and packages and install npm packages
+	$(BACKEND) dotnet tool restore && dotnet restore
+	$(WEB) npm install
 
-dev: db-up ## Run the API and the frontend
+# ---------------------------------------------------------------------------- run
+
+dev: up db-migrate ## Run the API and the web app together (hot reload)
+	@printf "\n  Web  http://localhost:$(WEB_PORT)\n  API  http://localhost:5080/api/status\n\n"
 	@$(MAKE) -j2 api web
 
-api: ## Run the API on http://localhost:5080
-	cd backend && dotnet watch --non-interactive --project src/Pulse.Api run
+api: ## Run only the API (dotnet watch)
+	$(BACKEND) dotnet watch --non-interactive --project src/Pulse.Api run
 
-web: ## Run the frontend on http://localhost:3000
-	cd frontend && npm run dev
+web: ## Run only the web app (next dev)
+	$(WEB) npm run dev -- --port $(WEB_PORT)
 
-build: build-api build-web ## Build both applications
+# ---------------------------------------------------------------------------- database
 
-build-api:
-	cd backend && dotnet build --configuration Release
+db-migrate: ## Apply pending migrations
+	$(BACKEND) $(EF) database update $(EF_PROJECTS)
 
-build-web:
-	cd frontend && npm run build
+db-migration: ## Create a migration: make db-migration AddApplications
+	@test -n "$(ARGS)" || { echo "Usage: make db-migration AddApplications"; exit 1; }
+	$(BACKEND) $(EF) migrations add $(ARGS) $(EF_PROJECTS) --output-dir Persistence/Migrations
+
+db-status: ## List migrations and their state
+	$(BACKEND) $(EF) migrations list $(EF_PROJECTS)
+
+db-reset: ## Drop the development database and apply every migration again
+	$(BACKEND) $(EF) database drop --force $(EF_PROJECTS)
+	@$(MAKE) db-migrate
+
+db-shell: ## Open psql on the development database
+	$(DC) exec postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
+
+# ---------------------------------------------------------------------------- quality
 
 test: test-unit test-integration ## Run all tests (integration tests need Docker)
 
-test-unit: ## Run unit tests
-	cd backend && dotnet test tests/Pulse.UnitTests
+test-unit: ## Run only the unit tests
+	$(BACKEND) dotnet test tests/Pulse.UnitTests
 
-test-integration: ## Run integration tests
-	cd backend && dotnet test tests/Pulse.IntegrationTests
+test-integration: ## Run only the integration tests
+	$(BACKEND) dotnet test tests/Pulse.IntegrationTests
 
 lint: lint-api lint-web ## Check formatting, lint and types
 
 lint-api:
-	cd backend && dotnet format --verify-no-changes
+	$(BACKEND) dotnet format --verify-no-changes
 
 lint-web:
-	cd frontend && npm run lint && npm run typecheck
+	$(WEB) npm run lint && npm run typecheck
+
+fmt: ## Format the C# code
+	$(BACKEND) dotnet format
+
+build: build-api build-web ## Build both applications
+
+build-api:
+	$(BACKEND) dotnet build --configuration Release
+
+build-web:
+	$(WEB) npm run build

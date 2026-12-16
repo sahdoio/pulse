@@ -22,15 +22,14 @@ Pulse is under construction. The monorepo foundation is ready; monitoring, incid
 ```bash
 git clone https://github.com/sahdoio/pulse.git
 cd pulse
-make setup
-make dev
+make go
 ```
 
-`make setup` creates `.env`, installs dependencies, starts PostgreSQL and applies migrations.
+`make go` creates `.env`, starts PostgreSQL, installs dependencies, applies migrations and runs the API and the frontend with hot reload. Use it for the first run and every day after. Stop the apps with `Ctrl+C` and the database with `make down`.
 
 | Service | Address |
 | --- | --- |
-| Frontend | http://localhost:3000 |
+| Frontend | http://localhost:3032 |
 | API status | http://localhost:5080/api/status |
 | OpenAPI document | http://localhost:5080/openapi/v1.json |
 | PostgreSQL | `localhost:5437` |
@@ -41,13 +40,16 @@ Run `make` to list every command. The most common ones:
 
 | Command | Purpose |
 | --- | --- |
-| `make dev` | Run the API and the frontend |
+| `make go` | Start everything |
+| `make go-hard` | Wipe the database and start everything |
+| `make dev` | Start without reinstalling dependencies |
+| `make down` | Stop the database, keeping its data |
 | `make test` | Run all tests (Docker required) |
 | `make lint` | Check formatting, lint and types |
 | `make build` | Build both applications |
-| `make migration name=AddSomething` | Create a migration |
-| `make migrate` | Apply pending migrations |
-| `make db-reset` | Delete and recreate the local database |
+| `make db-migration AddSomething` | Create a migration |
+| `make db-migrate` | Apply pending migrations |
+| `make db-shell` | Open psql |
 
 ## Structure
 

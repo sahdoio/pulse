@@ -52,13 +52,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: make setup
-      - name: Run the API and the frontend
+      - name: Start everything
         run: |
-          make dev > dev.log 2>&1 &
-          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:5080/api/status
-          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000 > page.html
+          make go > go.log 2>&1 &
+          curl --silent --show-error --fail --retry 90 --retry-delay 2 --retry-all-errors http://localhost:5080/api/status
+          curl --silent --show-error --fail --retry 90 --retry-delay 2 --retry-all-errors http://localhost:3032 > page.html
           test "$(grep -o '>Available<' page.html | wc -l)" -eq 2
       - name: Show logs
         if: failure()
-        run: cat dev.log
+        run: cat go.log
