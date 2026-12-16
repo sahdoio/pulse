@@ -9,6 +9,7 @@ public static class PlatformEndpoints
         routes.MapGet("/api/status", GetStatusAsync)
             .WithName("GetPlatformStatus")
             .WithTags("Platform")
+            .AllowAnonymous()
             .Produces<PlatformStatusResponse>()
             .Produces<PlatformStatusResponse>(StatusCodes.Status503ServiceUnavailable);
 

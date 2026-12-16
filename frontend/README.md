@@ -19,5 +19,10 @@ Run everything from the repository root with `make go`, or only this app with `m
 src/
   app/                    Routes and layouts
   components/<module>/    UI for a module
-  services/<module>/      Calls to the backend API
+  components/ui/          Form controls shared by modules
+  services/<module>/      Calls to the backend API, including Server Actions
 ```
+
+## Session
+
+The login action forwards the API's `pulse_session` cookie to the browser as an HTTP-only cookie. `callApi` in `src/services/api.ts` sends it back to the API and redirects to `/login` when the session is no longer valid. The browser never calls the API directly.

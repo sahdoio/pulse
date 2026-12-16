@@ -20,6 +20,7 @@ Read [README.md](README.md) for the architecture and patterns.
 - Endpoints translate HTTP and call one use case. They contain no business rules and never use repositories or `PulseDbContext`.
 - Use cases do not call other use cases; extract a service instead.
 - Repositories never call `SaveChangesAsync`. The use case commits through `IUnitOfWork`.
+- Endpoints require a session by default. Use `AllowAnonymous` or `AuthorizationPolicies` explicitly when that is not enough.
 - Do not return domain entities from the API.
 - Pass `CancellationToken` through every asynchronous call and use `TimeProvider` for the current time.
 - Register services in the `DependencyInjection.cs` of their layer.

@@ -4,7 +4,7 @@
 # app run on the host with hot reload. Every target loads .env.
 #
 #   make            list the targets
-#   make go         first run / daily start: database, deps, migrations, then API + web
+#   make go         first run / daily start: database, deps, migrations, seed, then API + web
 
 -include .env
 export
@@ -29,7 +29,7 @@ endif
 
 .DEFAULT_GOAL := help
 .PHONY: help go go-hard env up down restart ps logs setup dev api web \
-	db-migrate db-migration db-status db-reset db-shell \
+	db-migrate db-migration db-seed db-status db-reset db-shell \
 	test test-unit test-integration lint lint-api lint-web fmt build build-api build-web
 
 help: ## Show this help
@@ -39,7 +39,7 @@ help: ## Show this help
 
 # ---------------------------------------------------------------------------- lifecycle
 
-go: env up setup db-migrate dev ## Start everything: database, deps, migrations, API + web
+go: env up setup db-migrate db-seed dev ## Start everything: database, deps, migrations, seed, API + web
 
 go-hard: env ## Full reset: wipe the database volume, then `make go`
 	$(DC) down --volumes
@@ -71,7 +71,7 @@ setup: ## Restore .NET tools and packages and install npm packages
 
 # ---------------------------------------------------------------------------- run
 
-dev: up db-migrate ## Run the API and the web app together (hot reload)
+dev: up db-migrate db-seed ## Run the API and the web app together (hot reload)
 	@printf "\n  Web  http://localhost:$(WEB_PORT)\n  API  http://localhost:5080/api/status\n\n"
 	@$(MAKE) -j2 api web
 
@@ -90,12 +90,15 @@ db-migration: ## Create a migration: make db-migration AddApplications
 	@test -n "$(ARGS)" || { echo "Usage: make db-migration AddApplications"; exit 1; }
 	$(BACKEND) $(EF) migrations add $(ARGS) $(EF_PROJECTS) --output-dir Persistence/Migrations
 
+db-seed: ## Create the initial administrator when missing
+	$(BACKEND) dotnet run --project src/Pulse.Api -- seed
+
 db-status: ## List migrations and their state
 	$(BACKEND) $(EF) migrations list $(EF_PROJECTS)
 
-db-reset: ## Drop the development database and apply every migration again
+db-reset: ## Drop the development database, then migrate and seed it again
 	$(BACKEND) $(EF) database drop --force $(EF_PROJECTS)
-	@$(MAKE) db-migrate
+	@$(MAKE) db-migrate db-seed
 
 db-shell: ## Open psql on the development database
 	$(DC) exec postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)

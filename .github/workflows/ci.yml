@@ -56,8 +56,11 @@ jobs:
         run: |
           make go > go.log 2>&1 &
           curl --silent --show-error --fail --retry 90 --retry-delay 2 --retry-all-errors http://localhost:5080/api/status
-          curl --silent --show-error --fail --retry 90 --retry-delay 2 --retry-all-errors http://localhost:3032 > page.html
+          curl --silent --show-error --fail --retry 90 --retry-delay 2 --retry-all-errors http://localhost:3032/login > /dev/null
+          curl --silent --show-error --fail --cookie-jar cookies.txt --json '{"email":"admin@pulse.local","password":"change-me-please"}' http://localhost:5080/api/auth/login
+          curl --silent --show-error --fail --cookie cookies.txt http://localhost:3032 > page.html
           test "$(grep -o '>Available<' page.html | wc -l)" -eq 2
+          grep -q 'Log out' page.html
       - name: Show logs
         if: failure()
         run: cat go.log
