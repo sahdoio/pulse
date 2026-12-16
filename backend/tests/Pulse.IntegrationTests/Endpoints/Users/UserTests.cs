@@ -42,7 +42,12 @@ public class UserTests(PostgresFixture postgres)
         var created = await IdentityApi.CreateUserAsync(await api.SignInAsync(), Email);
 
         var client = await api.SignInAsync(Email);
-        Assert.Equal(created, await client.GetFromJsonAsync<UserResponse>("/api/auth/me", IdentityApi.Json));
+        var current = await client.GetFromJsonAsync<UserResponse>("/api/auth/me", IdentityApi.Json);
+        Assert.NotNull(current);
+
+        // PostgreSQL stores microseconds, while the Linux clock is more precise.
+        Assert.Equal(created.CreatedAt, current.CreatedAt, TimeSpan.FromMicroseconds(1));
+        Assert.Equal(created with { CreatedAt = current.CreatedAt }, current);
     }
 
     [Theory]
